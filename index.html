@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Easy Bill</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16a34a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1a1d21;--muted:#6b7280;--line:#e5e7eb;--ac:#16a34a;--red:#dc2626}
+@media (prefers-color-scheme:dark){:root{--bg:#111315;--card:#1c1f23;--text:#f1f2f4;--muted:#9aa1ab;--line:#2c3036}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif;padding:12px 12px 80px}
+.w{max-width:480px;margin:0 auto}
+.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
+input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-size:16px}
+.r{display:flex;gap:8px}.r>*{flex:1}.r .s{flex:0 0 80px}
+button{width:100%;padding:13px;border:0;border-radius:10px;font-size:16px;font-weight:600;background:var(--ac);color:#fff;margin-top:8px}
+button.a{background:var(--bg);color:var(--text);border:1px solid var(--line)}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{margin:0;padding:10px 2px;font-size:14px;background:var(--card);color:var(--text);border:1px solid var(--line)}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{width:auto;margin:0;padding:8px 12px;background:var(--bg);color:var(--text);border:1px solid var(--line);font-weight:500;font-size:14px}
+.it{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);gap:6px}
+.it small,.m{color:var(--muted);font-size:14px}
+.rt{display:flex;align-items:center;gap:6px}.qi{width:72px;padding:6px}
+.x{width:auto;margin:0;padding:2px 10px;background:none;color:var(--red);font-size:22px}
+.sr{display:flex;justify-content:space-between;padding:3px 0}
+.tot{display:flex;justify-content:space-between;font-size:20px;font-weight:700;padding-top:8px}
+#lk{display:none;position:fixed;inset:0;background:var(--bg);z-index:9;align-items:center;justify-content:center;padding:20px}
+#lk>div{width:100%;max-width:320px;text-align:center}
+#rc{display:none}
+@page{margin:0}
+@media print{
+body{background:#fff;color:#000;padding:0}
+.w,#lk{display:none!important}
+#rc{display:block;width:58mm;padding:3mm;font:12px/1.3 monospace;white-space:pre-wrap;color:#000}
+}
+</style>
+</head>
+<body>
+<div id="lk"><div><h2>🔒 Enter PIN</h2><input id="lp" type="password" inputmode="numeric" placeholder="PIN"><button id="lb">Unlock</button><div class="m" id="lm"></div></div></div>
+<div class="w">
+<div class="tabs"><button id="t1" class="on">Bill</button><button id="t2">History</button><button id="t3">Reports</button><button id="t4">Settings</button></div>
+
+<div id="v1">
+<div class="c"><b id="bn"></b>
+<div class="r"><div><label>Customer</label><input id="cn" placeholder="Name"></div>
+<div><label>WhatsApp no.</label><input id="cp" inputmode="numeric" placeholder="10-digit number"></div></div></div>
+<div class="c">
+<div class="m">Saved items (tap to add):</div><div class="chips" id="chips"></div>
+<label>New item</label><input id="in" placeholder="Item name">
+<div class="r"><div class="s"><label>Qty</label><input id="iq" inputmode="decimal" value="1"></div>
+<div class="s"><label>Unit</label><select id="iu"><option>pcs</option><option>kg</option><option>g</option><option>L</option><option>pack</option></select></div>
+<div><label>Price ₹</label><input id="ip" inputmode="decimal"></div></div>
+<button id="add">+ Add item (and save it)</button></div>
+<div class="c"><div id="list"></div>
+<div class="r"><div><label>Discount</label><input id="dv" inputmode="decimal" placeholder="0"></div>
+<div class="s"><label>Type</label><select id="dt"><option>₹</option><option>%</option></select></div>
+<div><label>Payment</label><select id="pay"><option>Cash</option><option>UPI</option><option>Card</option></select></div></div>
+<div id="sm" style="margin-top:10px"></div></div>
+<button id="wa">Save + Send on WhatsApp</button>
+<button class="a" id="pr">Save + Print</button>
+<button class="a" id="nw">New bill</button>
+</div>
+
+<div id="v2" style="display:none">
+<input id="sq" placeholder="Search by customer name or bill number">
+<div id="hl" style="margin-top:12px"></div>
+</div>
+
+<div id="v3" style="display:none"></div>
+
+<div id="v4" style="display:none">
+<div class="c"><b>Shop details (shown on receipt)</b>
+<label>Shop name</label><input id="sn">
+<label>Address / phone</label><input id="sa">
+<label>GSTIN (optional)</label><input id="sg">
+<label>UPI ID (optional, e.g. shop@upi)</label><input id="su">
+<label>GST % (0 for no tax)</label><input id="sr" inputmode="decimal">
+<label>PIN lock (leave empty for none)</label><input id="sp" inputmode="numeric" maxlength="6"></div>
+<div class="c"><b>Backup</b><div class="m">Keeps your data safe if you change phones.</div>
+<button id="bk">Download backup</button>
+<button class="a" id="rs">Restore backup</button>
+<input type="file" id="rf" accept=".json,application/json" style="display:none">
+<div class="m" id="bm" style="margin-top:8px"></div></div>
+<div class="c"><b>Reset all data</b><div class="m">Deletes all bills, items and settings from this phone. Download a backup first.</div>
+<label>Type RESET to confirm</label><input id="rin" placeholder="RESET">
+<button id="rb" style="background:var(--red)">Reset all data</button>
+<div class="m" id="rm" style="margin-top:8px"></div></div>
+</div>
+</div>
+<pre id="rc"></pre>
+
+<script>
+var $=function(i){return document.getElementById(i)};
+function el(t,x,c){var e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
+function f(n){return "₹"+(Math.round(n*100)/100)}
+var S={shop:{n:"",a:"",g:"",u:"",r:0},pin:"",prod:[],bills:[],seq:1};
+try{var raw=localStorage.getItem("eb");if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k]}}catch(e){}
+if(typeof S.shop!=="object"||!S.shop)S.shop={n:S.shop||"",a:"",g:"",u:"",r:0};
+if(!S.seq)S.seq=S.bills.length+1;
+function save(){try{localStorage.setItem("eb",JSON.stringify(S))}catch(e){}}
+function calc(b){var sub=b.items.reduce(function(s,i){return s+i.q*i.p},0);
+var d=b.dt==="%"?sub*(b.dv||0)/100:(b.dv||0);d=Math.min(Math.max(d,0),sub);
+var base=sub-d,tax=base*(b.r||0)/100;return{sub:sub,d:d,tax:tax,total:base+tax}}
+var cur=[];
+function curB(){return{items:cur,dv:parseFloat($("dv").value)||0,dt:$("dt").value,r:S.shop.r||0}}
+function chips(){var c=$("chips");c.innerHTML="";
+if(!S.prod.length)c.appendChild(el("span","Saved items will appear here","m"));
+S.prod.forEach(function(p){var b=el("button",p.n+" "+f(p.p),"chip");b.onclick=function(){push(p.n,1,p.p,p.u||"pcs")};c.appendChild(b)})}
+function push(n,q,p,u){var ex=cur.filter(function(i){return i.n===n&&i.p===p&&i.u===u})[0];
+if(ex)ex.q+=q;else cur.push({n:n,q:q,p:p,u:u});draw()}
+function row(a,b,cls){var d=el("div",null,cls||"sr");d.appendChild(el("span",a));d.appendChild(el("span",b));$("sm").appendChild(d)}
+function draw(){$("bn").textContent="Bill #"+S.seq;var l=$("list");l.innerHTML="";
+if(!cur.length)l.appendChild(el("span","No items yet","m"));
+cur.forEach(function(it,i){var d=el("div",null,"it");var a=el("div");a.appendChild(el("div",it.n));a.appendChild(el("small",f(it.p)+" / "+it.u));
+var q=el("input");q.type="number";q.step="any";q.value=it.q;q.className="qi";q.onchange=function(){var v=parseFloat(this.value);if(v>0)it.q=v;draw()};
+var r=el("div",null,"rt");r.appendChild(q);r.appendChild(el("span",f(it.q*it.p)));
+var x=el("button","×","x");x.onclick=function(){cur.splice(i,1);draw()};r.appendChild(x);d.appendChild(a);d.appendChild(r);l.appendChild(d)});
+var c=calc(curB()),h=(S.shop.r||0)/2;$("sm").innerHTML="";
+row("Subtotal",f(c.sub));if(c.d)row("Discount","-"+f(c.d));
+if(c.tax){row("CGST "+h+"%",f(c.tax/2));row("SGST "+h+"%",f(c.tax/2))}
+row("Total",f(c.total),"tot")}
+$("add").onclick=function(){var n=$("in").value.trim(),q=parseFloat($("iq").value),p=parseFloat($("ip").value),u=$("iu").value;
+if(!n||!(q>0)||!(p>=0))return;
+if(!S.prod.some(function(x){return x.n===n&&x.p===p&&x.u===u})){S.prod.push({n:n,p:p,u:u});save();chips()}
+push(n,q,p,u);$("in").value="";$("ip").value="";$("iq").value="1";$("in").focus()};
+$("dv").oninput=draw;$("dt").onchange=draw;
+function txt(b){var c=calc(b),sh=S.shop,h=(b.r||0)/2,t=(sh.n||"Shop")+"\n";
+if(sh.a)t+=sh.a+"\n";if(sh.g)t+="GSTIN: "+sh.g+"\n";
+t+="Bill #"+(b.no||"-")+"  "+new Date(b.d).toLocaleString("en-IN")+"\n";
+if(b.cn)t+="Customer: "+b.cn+"\n";t+="--------------------\n";
+b.items.forEach(function(i){t+=i.n+"\n  "+i.q+" "+(i.u||"pcs")+" x "+i.p+" = "+(Math.round(i.q*i.p*100)/100)+"\n"});
+t+="--------------------\nSubtotal: "+f(c.sub)+"\n";
+if(c.d)t+="Discount: -"+f(c.d)+"\n";
+if(c.tax)t+="CGST "+h+"%: "+f(c.tax/2)+"\nSGST "+h+"%: "+f(c.tax/2)+"\n";
+t+="Total: "+f(c.total)+"\nPaid by: "+(b.pay||"Cash")+"\n";
+if(sh.u)t+="UPI: "+sh.u+"\n";
+return t+"Thank you! 🙏"}
+function mk(){if(!cur.length)return null;var b=curB();
+b.d=Date.now();b.no=S.seq++;b.pay=$("pay").value;b.cn=$("cn").value.trim();b.cp=$("cp").value.replace(/\D/g,"");
+b.items=JSON.parse(JSON.stringify(cur));S.bills.unshift(b);save();return b}
+function wa(b){var p=b.cp||"";if(p.length===10)p="91"+p;
+window.open("https://wa.me/"+p+"?text="+encodeURIComponent(txt(b)),"_blank")}
+function pr(b){$("rc").textContent=txt(b);window.print()}
+$("wa").onclick=function(){var b=mk();if(b){wa(b);reset()}};
+$("pr").onclick=function(){var b=mk();if(b){pr(b);reset()}};
+$("nw").onclick=reset;
+function reset(){cur=[];$("cn").value="";$("cp").value="";$("dv").value="";draw()}
+function hist(){var h=$("hl");h.innerHTML="";var q=$("sq").value.trim().toLowerCase().replace("#","");
+var L=S.bills.filter(function(b){return !q||(b.cn||"").toLowerCase().indexOf(q)>-1||String(b.no)===q});
+L.slice(0,60).forEach(function(b){var c=el("div",null,"c");
+c.appendChild(el("b","#"+(b.no||"-")+"  "+(b.cn||"Customer")+"  "+f(calc(b).total)));c.appendChild(el("br"));
+c.appendChild(el("span",new Date(b.d).toLocaleString("en-IN")+" · "+(b.pay||"Cash"),"m"));
+var w=el("button","Resend on WhatsApp","a");w.onclick=function(){wa(b)};c.appendChild(w);
+var p=el("button","Print","a");p.onclick=function(){pr(b)};c.appendChild(p);h.appendChild(c)});
+if(!L.length)h.appendChild(el("span","No bills found","m"))}
+$("sq").oninput=hist;
+function rep(){var v=$("v3");v.innerHTML="";var now=new Date(),td=now.toDateString(),m=now.getMonth()+"-"+now.getFullYear();
+var T={n:0,s:0},M={n:0,s:0},P={},I={};
+S.bills.forEach(function(b){var d=new Date(b.d),t=calc(b).total;
+if(d.toDateString()===td){T.n++;T.s+=t}
+if(d.getMonth()+"-"+d.getFullYear()===m){M.n++;M.s+=t;var pm=b.pay||"Cash";P[pm]=(P[pm]||0)+t;
+b.items.forEach(function(i){I[i.n]=(I[i.n]||0)+i.q*i.p})}});
+function card(t,rows){var c=el("div",null,"c");c.appendChild(el("b",t));rows.forEach(function(r){var d=el("div",null,"sr");d.appendChild(el("span",r[0]));d.appendChild(el("span",r[1]));c.appendChild(d)});v.appendChild(c)}
+card("Today",[["Bills",T.n],["Sales",f(T.s)]]);
+card("This month",[["Bills",M.n],["Sales",f(M.s)]].concat(Object.keys(P).map(function(k){return[k,f(P[k])]})));
+var top=Object.keys(I).sort(function(a,b){return I[b]-I[a]}).slice(0,5);
+card("Top items this month",top.length?top.map(function(k){return[k,f(I[k])]}):[["No sales yet",""]])}
+[["sn","n"],["sa","a"],["sg","g"],["su","u"]].forEach(function(p){$(p[0]).value=S.shop[p[1]]||"";$(p[0]).oninput=function(){S.shop[p[1]]=this.value;save()}});
+$("sr").value=S.shop.r||0;$("sr").oninput=function(){S.shop.r=parseFloat(this.value)||0;save();draw()};
+$("sp").value=S.pin||"";$("sp").oninput=function(){S.pin=this.value.replace(/\D/g,"");save()};
+$("bk").onclick=function(){var blob=new Blob([JSON.stringify(S)],{type:"application/json"});
+var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="billing-backup-"+new Date().toISOString().slice(0,10)+".json";
+document.body.appendChild(a);a.click();a.remove();$("bm").textContent="Backup downloaded. Keep the file safe, e.g. on WhatsApp or Google Drive."};
+$("rs").onclick=function(){$("rf").click()};
+$("rf").onchange=function(){var fl=this.files[0];if(!fl)return;var r=new FileReader();
+r.onload=function(){try{var D=JSON.parse(r.result);if(!D||!Array.isArray(D.bills)||!Array.isArray(D.prod))throw 0;
+var seen={};S.bills.forEach(function(b){seen[b.d]=1});var nb=0;
+D.bills.forEach(function(b){if(!seen[b.d]){S.bills.push(b);nb++}});S.bills.sort(function(a,b){return b.d-a.d});
+D.prod.forEach(function(p){if(!S.prod.some(function(x){return x.n===p.n&&x.p===p.p&&x.u===p.u}))S.prod.push(p)});
+if(D.shop&&typeof D.shop==="object"&&!S.shop.n){S.shop=D.shop;if(D.pin)S.pin=D.pin}
+S.seq=Math.max(S.seq,D.seq||0,S.bills.reduce(function(m,b){return Math.max(m,(b.no||0)+1)},1));
+save();location.reload()}catch(e){$("bm").textContent="Invalid file. Please choose a backup .json file."}};
+r.readAsText(fl);this.value=""};
+$("rb").onclick=function(){if($("rin").value.trim()!=="RESET"){$("rm").textContent="Type RESET first.";return}
+try{localStorage.removeItem("eb")}catch(e){}location.reload()};
+function tab(n){for(var i=1;i<=4;i++){$("v"+i).style.display=i==n?"":"none";$("t"+i).className=i==n?"on":""}
+if(n==2)hist();if(n==3)rep()}
+[1,2,3,4].forEach(function(n){$("t"+n).onclick=function(){tab(n)}});
+function lock(){if(!S.pin)return;var L=$("lk");L.style.display="flex";$("lp").value="";
+$("lb").onclick=function(){if($("lp").value===S.pin){L.style.display="none";$("lm").textContent=""}else $("lm").textContent="Wrong PIN"}}
+lock();chips();draw();
+if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(function(){});
+</script>
+</body>
+</html>
